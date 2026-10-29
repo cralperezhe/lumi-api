@@ -25,6 +25,7 @@ async function build() {
     config: {
       sessionTtlDays: Number.parseInt(process.env.SESSION_TTL_DAYS ?? "30", 10),
       allowRegistration: (process.env.ALLOW_REGISTRATION ?? "true") !== "false",
+      appleBundleId: process.env.APPLE_BUNDLE_ID ?? "com.sarah.lumi",
       // Vercel siempre está detrás de su proxy: la IP real llega en X-Forwarded-For.
       trustProxy: true,
     },

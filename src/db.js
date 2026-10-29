@@ -21,6 +21,11 @@ export async function connectDatabase({ uri, dbName, clientOptions = {} }) {
 export async function ensureIndexes(db) {
   await Promise.all([
     db.collection("users").createIndex({ email: 1 }, { unique: true }),
+    // Solo las cuentas creadas con Apple tienen `appleSub`.
+    db.collection("users").createIndex(
+      { appleSub: 1 },
+      { unique: true, partialFilterExpression: { appleSub: { $type: "string" } } }
+    ),
     db.collection("sessions").createIndex({ tokenHash: 1 }, { unique: true }),
     db.collection("sessions").createIndex({ userId: 1 }),
     // Expiración automática de sesiones.

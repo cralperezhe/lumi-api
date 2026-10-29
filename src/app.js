@@ -1,5 +1,6 @@
 import express from "express";
 import { AuthError, authenticate, login, logout, register } from "./authService.js";
+import { signInWithApple } from "./appleAuth.js";
 import { createRateLimiter } from "./security.js";
 import { pullChanges, pushChanges } from "./syncService.js";
 
@@ -9,7 +10,7 @@ import { pullChanges, pushChanges } from "./syncService.js";
  * La app Swift nunca recibe credenciales de MongoDB: solo habla con estas rutas
  * por HTTPS y con un token de sesión propio.
  */
-export function createApp({ db, config }) {
+export function createApp({ db, config, appleVerifier }) {
   const app = express();
   app.disable("x-powered-by");
   if (config.trustProxy) app.set("trust proxy", 1);
@@ -73,6 +74,22 @@ export function createApp({ db, config }) {
     const { email, password, deviceId } = req.body ?? {};
     const result = await login(db, { email, password, deviceId }, {
       ttlDays: config.sessionTtlDays,
+    });
+    res.json(result);
+  }));
+
+  app.post("/api/auth/apple", wrap(async (req, res) => {
+    const verdict = authLimiter(`${req.ip ?? "unknown"}:apple`);
+    if (!verdict.allowed) {
+      res.setHeader("Retry-After", String(verdict.retryAfterSeconds));
+      return res.status(429).json({ error: "Demasiados intentos. Espera un minuto." });
+    }
+    const { identityToken, nonce, name, deviceId } = req.body ?? {};
+    const result = await signInWithApple(db, { identityToken, nonce, name, deviceId }, {
+      ttlDays: config.sessionTtlDays,
+      allowRegistration: config.allowRegistration,
+      bundleId: config.appleBundleId ?? "com.sarah.lumi",
+      verifier: appleVerifier,
     });
     res.json(result);
   }));

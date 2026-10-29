@@ -16,7 +16,7 @@ export class AuthError extends Error {
   }
 }
 
-async function createSession(db, userId, deviceId, ttlDays) {
+export async function createSession(db, userId, deviceId, ttlDays) {
   const { token, tokenHash } = createSessionToken();
   const now = new Date();
   await db.collection("sessions").insertOne({
