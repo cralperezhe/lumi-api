@@ -5,7 +5,7 @@ import {
   newId,
   verifyPassword,
 } from "./security.js";
-import { validateEmail, validatePassword } from "./validation.js";
+import { validateEmail, validateName, validatePassword } from "./validation.js";
 
 const SESSION_TTL_MS = (days) => days * 24 * 60 * 60 * 1000;
 
@@ -31,7 +31,7 @@ export async function createSession(db, userId, deviceId, ttlDays) {
   return token;
 }
 
-export async function register(db, { email, password, deviceId }, { allowRegistration, ttlDays }) {
+export async function register(db, { email, password, name, deviceId }, { allowRegistration, ttlDays }) {
   if (!allowRegistration) throw new AuthError(403, "El registro está deshabilitado.");
 
   const normalized = validateEmail(email);
@@ -41,6 +41,7 @@ export async function register(db, { email, password, deviceId }, { allowRegistr
   if (passwordProblem) throw new AuthError(400, passwordProblem);
 
   const { passwordHash, passwordSalt } = await hashPassword(password);
+  const cleanName = validateName(name);
   const userId = newId();
 
   try {
@@ -49,6 +50,7 @@ export async function register(db, { email, password, deviceId }, { allowRegistr
       email: normalized,
       passwordHash,
       passwordSalt,
+      ...(cleanName ? { name: cleanName } : {}),
       createdAt: new Date(),
     });
   } catch (error) {
@@ -57,7 +59,7 @@ export async function register(db, { email, password, deviceId }, { allowRegistr
   }
 
   const token = await createSession(db, userId, deviceId, ttlDays);
-  return { token, user: { id: userId, email: normalized } };
+  return { token, user: { id: userId, email: normalized, ...(cleanName ? { name: cleanName } : {}) } };
 }
 
 // Hash de referencia para que un correo inexistente tarde lo mismo que uno real.
@@ -84,7 +86,10 @@ export async function login(db, { email, password, deviceId }, { ttlDays }) {
   if (!ok) throw new AuthError(401, "Correo o contraseña incorrectos.");
 
   const token = await createSession(db, user._id, deviceId, ttlDays);
-  return { token, user: { id: user._id, email: user.email } };
+  return {
+    token,
+    user: { id: user._id, email: user.email, ...(user.name ? { name: user.name } : {}) },
+  };
 }
 
 /** Devuelve la sesión (`{ userId, sessionId }`) o lanza 401. */

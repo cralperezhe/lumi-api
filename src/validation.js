@@ -23,6 +23,13 @@ const T = {
   dateOptional: () => ({ kind: "date", nullable: true }),
 };
 
+/** Nombre visible: sin espacios de sobra y acotado, o `null`. */
+export function validateName(name) {
+  if (typeof name !== "string") return null;
+  const trimmed = name.trim().replace(/\s+/g, " ");
+  return trimmed.length > 0 ? trimmed.slice(0, 80) : null;
+}
+
 export const ENTITIES = {
   Habit: {
     name: T.string(200),

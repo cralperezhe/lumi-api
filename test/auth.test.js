@@ -70,6 +70,55 @@ describe("Autenticación", () => {
     assert.equal(afterLogout.status, 401);
   });
 
+  it("guarda y devuelve el nombre de la cuenta", async () => {
+    const email = "con-nombre@example.com";
+    const created = await api(server.base, "/api/auth/register", {
+      method: "POST",
+      body: { email, password: "contraseña-segura-123", name: "  Sarita   Hernández ", deviceId: "mac" },
+    });
+    assert.equal(created.status, 201);
+    assert.equal(created.body.user.name, "Sarita Hernández");
+
+    const login = await api(server.base, "/api/auth/login", {
+      method: "POST",
+      body: { email, password: "contraseña-segura-123", deviceId: "iphone" },
+    });
+    assert.equal(login.status, 200);
+    assert.equal(login.body.user.name, "Sarita Hernández");
+
+    const me = await api(server.base, "/api/auth/me", { token: login.body.token });
+    assert.equal(me.body.user.name, "Sarita Hernández");
+
+    const renamed = await api(server.base, "/api/auth/me", {
+      method: "PATCH",
+      token: login.body.token,
+      body: { name: "  Sarita H.  " },
+    });
+    assert.equal(renamed.status, 200);
+    assert.equal(renamed.body.user.name, "Sarita H.");
+
+    const blank = await api(server.base, "/api/auth/me", {
+      method: "PATCH",
+      token: login.body.token,
+      body: { name: "   " },
+    });
+    assert.equal(blank.status, 400);
+
+    const anonymous = await api(server.base, "/api/auth/me", {
+      method: "PATCH",
+      body: { name: "Intrusa" },
+    });
+    assert.equal(anonymous.status, 401);
+
+    // Sin nombre no se inventa ninguno.
+    const anon = await api(server.base, "/api/auth/register", {
+      method: "POST",
+      body: { email: "sin-nombre@example.com", password: "contraseña-segura-123" },
+    });
+    assert.equal(anon.status, 201);
+    assert.equal(anon.body.user.name, undefined);
+  });
+
   it("no guarda contraseñas en claro", async () => {
     const user = await server.db.collection("users").findOne({ email: "sarita@example.com" });
     assert.ok(user);

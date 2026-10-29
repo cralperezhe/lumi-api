@@ -3,6 +3,7 @@ import { AuthError, authenticate, login, logout, register } from "./authService.
 import { signInWithApple } from "./appleAuth.js";
 import { createRateLimiter } from "./security.js";
 import { pullChanges, pushChanges } from "./syncService.js";
+import { validateName } from "./validation.js";
 
 /**
  * API de sincronización de Lumi.
@@ -57,8 +58,8 @@ export function createApp({ db, config, appleVerifier }) {
       res.setHeader("Retry-After", String(verdict.retryAfterSeconds));
       return res.status(429).json({ error: "Demasiados intentos. Espera un minuto." });
     }
-    const { email, password, deviceId } = req.body ?? {};
-    const result = await register(db, { email, password, deviceId }, {
+    const { email, password, name, deviceId } = req.body ?? {};
+    const result = await register(db, { email, password, name, deviceId }, {
       allowRegistration: config.allowRegistration,
       ttlDays: config.sessionTtlDays,
     });
@@ -102,10 +103,22 @@ export function createApp({ db, config, appleVerifier }) {
   app.get("/api/auth/me", requireAuth, wrap(async (req, res) => {
     const user = await db.collection("users").findOne(
       { _id: req.auth.userId },
-      { projection: { email: 1 } }
+      { projection: { email: 1, name: 1 } }
     );
     if (!user) throw new AuthError(401, "La cuenta ya no existe.");
-    res.json({ user: { id: user._id, email: user.email } });
+    res.json({ user: { id: user._id, email: user.email, ...(user.name ? { name: user.name } : {}) } });
+  }));
+
+  app.patch("/api/auth/me", requireAuth, wrap(async (req, res) => {
+    const name = validateName(req.body?.name);
+    if (!name) throw new AuthError(400, "Escribe un nombre válido.");
+    const result = await db.collection("users").findOneAndUpdate(
+      { _id: req.auth.userId },
+      { $set: { name, updatedAt: new Date() } },
+      { returnDocument: "after", projection: { email: 1, name: 1 } }
+    );
+    if (!result) throw new AuthError(401, "La cuenta ya no existe.");
+    res.json({ user: { id: req.auth.userId, email: result.email, name: result.name } });
   }));
 
   // MARK: - Sincronización

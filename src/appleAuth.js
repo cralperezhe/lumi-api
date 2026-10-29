@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { AuthError, createSession } from "./authService.js";
 import { newId } from "./security.js";
+import { validateName } from "./validation.js";
 
 /**
  * Inicio de sesión con Apple.
@@ -59,12 +60,6 @@ export async function verifyAppleIdentityToken(identityToken, { bundleId, nonce,
     : null;
 
   return { sub: payload.sub, email };
-}
-
-function cleanName(name) {
-  if (typeof name !== "string") return null;
-  const trimmed = name.trim().replace(/\s+/g, " ");
-  return trimmed.length > 0 ? trimmed.slice(0, 80) : null;
 }
 
 async function linkOrCreateUser(db, { sub, email, name }, { allowRegistration }) {
@@ -139,7 +134,7 @@ export async function signInWithApple(
   const identity = await verifier(identityToken, { bundleId, nonce });
   const user = await linkOrCreateUser(
     db,
-    { sub: identity.sub, email: identity.email, name: cleanName(name) },
+    { sub: identity.sub, email: identity.email, name: validateName(name) },
     { allowRegistration }
   );
 
