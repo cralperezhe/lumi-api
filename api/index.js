@@ -43,11 +43,39 @@ function getApp() {
 }
 
 export default async function handler(req, res) {
+  // Salud sin base de datos: distingue un fallo de runtime de uno de configuración.
+  if (req.url === "/api/health" || req.url?.startsWith("/api/health?")) {
+    return sendJSON(res, 200, {
+      ok: true,
+      service: "lumi-api",
+      time: Date.now(),
+      configured: Boolean(process.env.MONGODB_URI),
+    });
+  }
+
   // Vercel entrega el JSON ya parseado; evitamos que body-parser lo pise.
   if (req.body && typeof req.body === "object" && !Buffer.isBuffer(req.body)) {
     req._body = true;
   }
 
-  const app = await getApp();
-  return app(req, res);
+  try {
+    const app = await getApp();
+    return app(req, res);
+  } catch (error) {
+    // El detalle queda en los logs de Vercel; al cliente no se le expone nada.
+    console.error("[lumi-api] no se pudo iniciar la petición:", error);
+    if (!res.headersSent) {
+      return sendJSON(res, 503, {
+        error: "Servicio no disponible. Revisa la configuración del servidor.",
+      });
+    }
+    return res.end();
+  }
+}
+
+function sendJSON(res, status, body) {
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  res.end(JSON.stringify(body));
 }
