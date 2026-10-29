@@ -5,7 +5,7 @@
   "type": "module",
   "description": "API de sincronización de Lumi (Express + MongoDB). La app nunca habla con MongoDB directamente.",
   "engines": {
-    "node": ">=20.6"
+    "node": "24.x"
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env src/index.js",

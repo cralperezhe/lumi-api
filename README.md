@@ -69,6 +69,39 @@ peticiones y reinicio del servidor sin pérdida de datos.
 En producción: termina TLS en un proxy inverso (Caddy, nginx, Fly, Render…),
 escucha en `127.0.0.1`, activa `TRUST_PROXY=1` y restringe MongoDB por red.
 
+## Despliegue en Vercel
+
+El repositorio ya incluye la función serverless `api/index.js` y `vercel.json`
+(todas las rutas se enrutan a esa función). En Vercel:
+
+1. **Framework Preset**: Other.
+2. **Build Command**: vacío (no hay paso de compilación).
+3. **Output Directory**: vacío.
+4. **Install Command**: `npm install` (valor por defecto).
+5. **Environment Variables** (entorno *Production and Preview*):
+
+   | Key | Value |
+   |---|---|
+   | `MONGODB_URI` | `mongodb+srv://…` de Atlas |
+   | `MONGODB_DB` | `lumi` |
+   | `SESSION_TTL_DAYS` | `30` |
+   | `ALLOW_REGISTRATION` | `true` (ponlo en `false` cuando ya tengas tu cuenta) |
+   | `TRUST_PROXY` | `1` |
+
+6. En **Atlas → Network Access** permite las IPs de Vercel. Como son dinámicas,
+   la opción práctica es `0.0.0.0/0` (el acceso sigue protegido por usuario y
+   contraseña).
+7. Deploy y comprueba `https://<proyecto>.vercel.app/api/health`.
+
+Notas del entorno serverless:
+
+- La conexión a MongoDB se crea una vez por instancia y se reutiliza
+  (`maxPoolSize: 5`); no hay procesos en segundo plano.
+- El límite de peticiones es en memoria y por instancia, no global.
+- `maxDuration` es de 30 s (`vercel.json`).
+- `src/index.js` sigue siendo el arranque local con `npm start`.
+- La app Swift debe apuntar a la URL HTTPS de Vercel, no a `127.0.0.1`.
+
 ## Protocolo
 
 - `POST /api/auth/register` · `POST /api/auth/login` · `POST /api/auth/logout` · `GET /api/auth/me`

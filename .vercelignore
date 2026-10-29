@@ -1,0 +1,7 @@
+# Vercel no necesita las pruebas ni los secretos locales.
+test/
+data/
+.env
+.env.*
+!.env.example
+*.log
