@@ -1,0 +1,19 @@
+{
+  "name": "lumi-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "API de sincronización de Lumi (Express + MongoDB). La app nunca habla con MongoDB directamente.",
+  "engines": {
+    "node": ">=20.6"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "dev": "node --env-file-if-exists=.env --watch src/index.js",
+    "test": "node --test --env-file-if-exists=.env.test \"test/**/*.test.js\""
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "mongodb": "^6.20.0"
+  }
+}
