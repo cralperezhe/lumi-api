@@ -30,6 +30,9 @@ export async function ensureIndexes(db) {
     db.collection("sessions").createIndex({ userId: 1 }),
     // Expiración automática de sesiones.
     db.collection("sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    db.collection("passkeys").createIndex({ credentialID: 1 }, { unique: true }),
+    db.collection("passkeys").createIndex({ userId: 1 }),
+    db.collection("passkeyChallenges").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     db.collection("records").createIndex(
       { userId: 1, entity: 1, recordId: 1 },
       { unique: true }

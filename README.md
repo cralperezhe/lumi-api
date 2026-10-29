@@ -29,6 +29,9 @@ Variables:
 | `SESSION_TTL_DAYS` | Duración de las sesiones (por defecto 30). |
 | `ALLOW_REGISTRATION` | `false` para cerrar el registro cuando ya tengas tu cuenta. |
 | `TRUST_PROXY` | `1` si está detrás de un proxy inverso con TLS. |
+| `PASSKEY_RP_ID` | Dominio de WebAuthn; en pruebas `lumi-api-lime.vercel.app`. |
+| `PASSKEY_ORIGIN` | Origen HTTPS asociado al RP ID. |
+| `APPLE_APP_ID` | App ID en formato `TEAM_ID.bundle_id` para el AASA. |
 
 ## Arranque
 
@@ -107,6 +110,14 @@ Notas del entorno serverless:
 - `POST /api/auth/register` · `POST /api/auth/login` · `POST /api/auth/logout` · `GET /api/auth/me`
 - `POST /api/sync/push` — lote de cambios con `opId`, `baseVersion` y datos.
 - `GET /api/sync/pull?cursor=&limit=` — cambios posteriores al cursor, con tombstones.
+- `POST /api/auth/passkeys/registration-options` y
+  `POST /api/auth/passkeys/registration` — reto y verificación de registro
+  autenticado; `GET /api/auth/passkeys` y `DELETE /api/auth/passkeys/:id`
+  consultan y revocan credenciales.
+
+El archivo `.well-known/apple-app-site-association` publica el App ID para
+`webcredentials`. La app debe incluir el mismo dominio en la capability
+Associated Domains y firmarse con un equipo que tenga esa capability habilitada.
 
 Cada registro tiene `version` (concurrencia optimista por registro) y `seq`
 (cursor global por usuaria). Los conflictos se devuelven por registro y nunca se

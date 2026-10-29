@@ -149,6 +149,8 @@ export async function changePassword(db, auth, { currentPassword, newPassword })
 
 export async function deleteAccount(db, auth) {
   await db.collection("sessions").deleteMany({ userId: auth.userId });
+  await db.collection("passkeys").deleteMany({ userId: auth.userId });
+  await db.collection("passkeyChallenges").deleteMany({ userId: auth.userId });
   await db.collection("records").deleteMany({ userId: auth.userId });
   await db.collection("syncOps").deleteMany({ userId: auth.userId });
   await db.collection("counters").deleteOne({ _id: `seq:${auth.userId}` });

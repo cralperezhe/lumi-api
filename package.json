@@ -13,6 +13,7 @@
     "test": "node --test --env-file-if-exists=.env.test \"test/**/*.test.js\""
   },
   "dependencies": {
+    "@simplewebauthn/server": "^14.0.3",
     "express": "^5.1.0",
     "jose": "^6.2.13",
     "mongodb": "^6.20.0"

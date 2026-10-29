@@ -4,6 +4,7 @@ import { signInWithApple } from "./appleAuth.js";
 import { createRateLimiter } from "./security.js";
 import { pullChanges, pushChanges } from "./syncService.js";
 import { validateName } from "./validation.js";
+import { finishRegistration, listPasskeys, registrationOptions, removePasskey } from "./passkeyService.js";
 
 /**
  * API de sincronización de Lumi.
@@ -50,6 +51,12 @@ export function createApp({ db, config, appleVerifier }) {
     res.json({ ok: true, service: "lumi-api", time: Date.now() });
   });
 
+  app.get("/.well-known/apple-app-site-association", (_req, res) => {
+    res.type("application/json").json({
+      webcredentials: { apps: [config.appleAppID ?? "962D5MN44Q.com.sarah.lumi"] },
+    });
+  });
+
   // MARK: - Autenticación
 
   app.post("/api/auth/register", wrap(async (req, res) => {
@@ -93,6 +100,37 @@ export function createApp({ db, config, appleVerifier }) {
       verifier: appleVerifier,
     });
     res.json(result);
+  }));
+
+  app.post("/api/auth/passkeys/registration-options", requireAuth, wrap(async (req, res) => {
+    const result = await registrationOptions(db, req.auth, {
+      rpID: config.passkeyRpID ?? "lumi-api-lime.vercel.app",
+      rpName: "Lumi",
+    });
+    res.json({
+      challenge: result.options.challenge,
+      userID: result.options.user.id,
+      rpID: result.options.rp.id,
+      name: result.options.user.name,
+      displayName: result.options.user.displayName,
+    });
+  }));
+
+  app.post("/api/auth/passkeys/registration", requireAuth, wrap(async (req, res) => {
+    const result = await finishRegistration(db, req.auth, req.body, {
+      rpID: config.passkeyRpID ?? "lumi-api-lime.vercel.app",
+      origin: config.passkeyOrigin ?? "https://lumi-api-lime.vercel.app",
+    });
+    res.status(201).json(result);
+  }));
+
+  app.get("/api/auth/passkeys", requireAuth, wrap(async (req, res) => {
+    res.json({ passkeys: await listPasskeys(db, req.auth.userId) });
+  }));
+
+  app.delete("/api/auth/passkeys/:id", requireAuth, wrap(async (req, res) => {
+    await removePasskey(db, req.auth.userId, req.params.id);
+    res.status(204).end();
   }));
 
   app.post("/api/auth/logout", wrap(async (req, res) => {

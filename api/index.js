@@ -26,6 +26,9 @@ async function build() {
       sessionTtlDays: Number.parseInt(process.env.SESSION_TTL_DAYS ?? "30", 10),
       allowRegistration: (process.env.ALLOW_REGISTRATION ?? "true") !== "false",
       appleBundleId: process.env.APPLE_BUNDLE_ID ?? "com.sarah.lumi",
+      appleAppID: process.env.APPLE_APP_ID ?? "962D5MN44Q.com.sarah.lumi",
+      passkeyRpID: process.env.PASSKEY_RP_ID ?? "lumi-api-lime.vercel.app",
+      passkeyOrigin: process.env.PASSKEY_ORIGIN ?? "https://lumi-api-lime.vercel.app",
       // Vercel siempre está detrás de su proxy: la IP real llega en X-Forwarded-For.
       trustProxy: true,
     },
