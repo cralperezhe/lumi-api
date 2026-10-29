@@ -20,8 +20,9 @@ function publicRecord(doc) {
   };
 }
 
-function conflict(doc, reason = "El registro cambió en otro dispositivo.") {
+function conflict(opId, doc, reason = "El registro cambió en otro dispositivo.") {
   return {
+    opId,
     status: "conflict",
     reason,
     record: doc ? publicRecord(doc) : undefined,
@@ -87,7 +88,7 @@ async function applyChange(db, userId, change, now) {
       if (error?.code === 11000) {
         // Otro dispositivo lo creó antes: conflicto, no se pisa.
         doc = await db.collection("records").findOne(filter);
-        result = conflict(doc, "El registro ya existía en el servidor.");
+        result = conflict(opId, doc, "El registro ya existía en el servidor.");
       } else {
         throw error;
       }
@@ -122,7 +123,7 @@ async function applyChange(db, userId, change, now) {
         } else if (!current) {
           result = { opId, status: "conflict", reason: "El registro ya no existe en el servidor." };
         } else {
-          result = conflict(current);
+          result = conflict(opId, current);
         }
       }
     }

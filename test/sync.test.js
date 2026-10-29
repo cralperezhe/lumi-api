@@ -91,6 +91,8 @@ describe("Protocolo de sincronización", () => {
       upsert(recordId, habitData({ name: "Editado en iPhone" }), 1, makeId("opC")),
     ]);
     assert.equal(iphone.body.results[0].status, "conflict");
+    // El opId vuelve en el conflicto: el cliente sabe qué operación falló.
+    assert.equal(iphone.body.results[0].opId, makeId("opC"));
     assert.equal(iphone.body.results[0].record.version, 2);
     assert.equal(iphone.body.results[0].record.data.name, "Editado en Mac");
 
