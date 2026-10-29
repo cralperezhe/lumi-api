@@ -1,5 +1,5 @@
 import express from "express";
-import { AuthError, authenticate, login, logout, register } from "./authService.js";
+import { AuthError, authenticate, changePassword, deleteAccount, login, logout, register } from "./authService.js";
 import { signInWithApple } from "./appleAuth.js";
 import { createRateLimiter } from "./security.js";
 import { pullChanges, pushChanges } from "./syncService.js";
@@ -119,6 +119,22 @@ export function createApp({ db, config, appleVerifier }) {
     );
     if (!result) throw new AuthError(401, "La cuenta ya no existe.");
     res.json({ user: { id: req.auth.userId, email: result.email, name: result.name } });
+  }));
+
+  app.post("/api/auth/password", requireAuth, wrap(async (req, res) => {
+    const verdict = authLimiter(`${req.auth.userId}:password`);
+    if (!verdict.allowed) {
+      res.setHeader("Retry-After", String(verdict.retryAfterSeconds));
+      return res.status(429).json({ error: "Demasiados intentos. Espera un minuto." });
+    }
+    const { currentPassword, newPassword } = req.body ?? {};
+    await changePassword(db, req.auth, { currentPassword, newPassword });
+    res.status(204).end();
+  }));
+
+  app.delete("/api/auth/me", requireAuth, wrap(async (req, res) => {
+    await deleteAccount(db, req.auth);
+    res.status(204).end();
   }));
 
   // MARK: - Sincronización

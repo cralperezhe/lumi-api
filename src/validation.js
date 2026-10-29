@@ -13,6 +13,7 @@ const MAX_DATE = Date.UTC(2200, 0, 1);
 
 const T = {
   string: (max) => ({ kind: "string", max }),
+  optional: (rule) => ({ ...rule, optional: true }),
   text: (max) => ({ kind: "string", max, optional: false }),
   int: (min, max) => ({ kind: "int", min, max }),
   bool: () => ({ kind: "bool" }),
@@ -108,6 +109,15 @@ export const ENTITIES = {
     name: T.string(120),
     hour: T.int(0, 23),
     minute: T.int(0, 59),
+    formRaw: T.optional(T.string(30)),
+    frequencyRaw: T.optional(T.string(30)),
+    recurrenceRaw: T.optional(T.string(30)),
+    intervalDays: T.optional(T.int(1, 365)),
+    weekdaysCSV: T.optional(T.string(20)),
+    timesCSV: T.optional(T.string(40)),
+    doseAmount: T.optional(T.string(30)),
+    doseUnit: T.optional(T.string(30)),
+    unitsPerDose: T.optional(T.int(1, 20)),
     notes: T.string(2000),
     isActive: T.bool(),
     createdAt: T.date(),
@@ -115,6 +125,7 @@ export const ENTITIES = {
   MedicationLog: {
     scheduleId: T.uuid(),
     takenAt: T.date(),
+    doseIndex: T.optional(T.int(0, 20)),
   },
 };
 
@@ -156,7 +167,10 @@ export function validateRecordData(entity, data) {
     const value = data[key];
     const nullable = rule.nullable === true;
 
-    if (value === undefined) return `Falta el campo ${key}.`;
+    if (value === undefined) {
+      if (rule.optional === true) continue;
+      return `Falta el campo ${key}.`;
+    }
     if (value === null) {
       if (nullable) continue;
       return `El campo ${key} no puede ser nulo.`;

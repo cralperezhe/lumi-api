@@ -123,3 +123,35 @@ export async function logout(db, authorizationHeader) {
   if (!token) return;
   await db.collection("sessions").deleteOne({ tokenHash: hashToken(token) });
 }
+
+export async function changePassword(db, auth, { currentPassword, newPassword }) {
+  if (typeof currentPassword !== "string" || !currentPassword) {
+    throw new AuthError(400, "Introduce tu contraseña actual.");
+  }
+  const problem = validatePassword(newPassword);
+  if (problem) throw new AuthError(400, problem);
+
+  const users = db.collection("users");
+  const user = await users.findOne({ _id: auth.userId });
+  if (!user) throw new AuthError(401, "La cuenta ya no existe.");
+  if (!(await verifyPassword(currentPassword, user))) {
+    throw new AuthError(403, "La contraseña actual es incorrecta.");
+  }
+
+  const { passwordHash, passwordSalt } = await hashPassword(newPassword);
+  await users.updateOne(
+    { _id: auth.userId },
+    { $set: { passwordHash, passwordSalt, updatedAt: new Date() } }
+  );
+  // Mantiene la sesión actual y revoca el resto tras cambiar las credenciales.
+  await db.collection("sessions").deleteMany({ userId: auth.userId, _id: { $ne: auth.sessionId } });
+}
+
+export async function deleteAccount(db, auth) {
+  await db.collection("sessions").deleteMany({ userId: auth.userId });
+  await db.collection("records").deleteMany({ userId: auth.userId });
+  await db.collection("syncOps").deleteMany({ userId: auth.userId });
+  await db.collection("counters").deleteOne({ _id: `seq:${auth.userId}` });
+  const result = await db.collection("users").deleteOne({ _id: auth.userId });
+  if (result.deletedCount !== 1) throw new AuthError(401, "La cuenta ya no existe.");
+}
