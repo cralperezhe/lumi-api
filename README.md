@@ -108,6 +108,15 @@ Notas del entorno serverless:
 ## Protocolo
 
 - `POST /api/auth/register` · `POST /api/auth/login` · `POST /api/auth/logout` · `GET /api/auth/me`
+- El registro y el inicio con contraseña aceptan `enableRecovery: true` para
+  devolver una `recoveryKey` al cliente autenticado. El cliente la protege
+  con Face ID en el llavero. El servidor solo conserva los hashes de las
+  cinco claves más recientes, con una validez de 90 días por clave.
+- `POST /api/auth/recover` recibe `email`, `recoveryKey` y `newPassword`.
+  El servidor comprueba la clave de la cuenta y consume todas sus claves
+  al cambiar la contraseña. Revoca las sesiones y responde HTTP 204.
+  La app debe iniciar sesión de nuevo. La ruta habitual `POST /api/auth/password`
+  sigue exigiendo sesión y contraseña actual y también revoca las claves.
 - `POST /api/sync/push` — lote de cambios con `opId`, `baseVersion` y datos.
 - `GET /api/sync/pull?cursor=&limit=` — cambios posteriores al cursor, con tombstones.
 - `POST /api/auth/passkeys/registration-options` y

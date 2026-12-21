@@ -1,5 +1,5 @@
 import express from "express";
-import { AuthError, authenticate, changePassword, deleteAccount, login, logout, register } from "./authService.js";
+import { AuthError, authenticate, changePassword, deleteAccount, login, logout, recoverPassword, register } from "./authService.js";
 import { signInWithApple } from "./appleAuth.js";
 import { createRateLimiter } from "./security.js";
 import { pullChanges, pushChanges } from "./syncService.js";
@@ -65,8 +65,8 @@ export function createApp({ db, config, appleVerifier }) {
       res.setHeader("Retry-After", String(verdict.retryAfterSeconds));
       return res.status(429).json({ error: "Demasiados intentos. Espera un minuto." });
     }
-    const { email, password, name, deviceId } = req.body ?? {};
-    const result = await register(db, { email, password, name, deviceId }, {
+    const { email, password, name, deviceId, enableRecovery } = req.body ?? {};
+    const result = await register(db, { email, password, name, deviceId, enableRecovery }, {
       allowRegistration: config.allowRegistration,
       ttlDays: config.sessionTtlDays,
     });
@@ -79,11 +79,21 @@ export function createApp({ db, config, appleVerifier }) {
       res.setHeader("Retry-After", String(verdict.retryAfterSeconds));
       return res.status(429).json({ error: "Demasiados intentos. Espera un minuto." });
     }
-    const { email, password, deviceId } = req.body ?? {};
-    const result = await login(db, { email, password, deviceId }, {
+    const { email, password, deviceId, enableRecovery } = req.body ?? {};
+    const result = await login(db, { email, password, deviceId, enableRecovery }, {
       ttlDays: config.sessionTtlDays,
     });
     res.json(result);
+  }));
+
+  app.post("/api/auth/recover", wrap(async (req, res) => {
+    const verdict = authLimiter(`${req.ip ?? "unknown"}:recover`);
+    if (!verdict.allowed) {
+      res.setHeader("Retry-After", String(verdict.retryAfterSeconds));
+      return res.status(429).json({ error: "Demasiados intentos. Espera un minuto." });
+    }
+    await recoverPassword(db, req.body ?? {});
+    res.status(204).end();
   }));
 
   app.post("/api/auth/apple", wrap(async (req, res) => {
