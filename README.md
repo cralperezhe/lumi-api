@@ -156,3 +156,21 @@ Para la prueba entre repositorios instala dependencias en ambos proyectos,
 ubícalos como carpetas hermanas `lumi-api` y `my-app`, y ejecuta
 `node test/finance-contract.js` desde `lumi-api` con la misma base de pruebas
 que usa `npm test`. La prueba crea y elimina su propia base temporal.
+
+### Acceso en iPhone
+
+Activa Sign in with Apple en el identificador de Apple Developer y en el
+perfil de firma. Configura `APPLE_BUNDLE_ID` con el identificador exacto de
+la aplicación instalada y `APPLE_APP_ID` con el prefijo del equipo seguido
+de ese identificador. Si ya usas un identificador diferente del predeterminado
+`com.sarah.example-app`, define ambas variables antes del despliegue.
+
+Para Google, crea clientes OAuth iOS y web del mismo proyecto. Configura
+`GOOGLE_WEB_CLIENT_ID` en la API y el mismo valor en
+`EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` en la app. Define también
+`EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` en el entorno de Expo. Son identificadores
+públicos. No incluyas secretos OAuth en la app. Se necesita un binario nuevo
+para registrar el esquema de retorno y los módulos nativos.
+
+`POST /api/auth/google` valida el token de identidad antes de emitir la sesión
+de Lumi. Las cuentas que ya usan otro método deben conservarlo.

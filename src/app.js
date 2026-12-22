@@ -1,3 +1,4 @@
+import { signInWithGoogle } from "./googleAuth.js";
 import express from "express";
 import { AuthError, authenticate, changePassword, deleteAccount, login, logout, recoverPassword, register } from "./authService.js";
 import { signInWithApple } from "./appleAuth.js";
@@ -12,7 +13,7 @@ import { finishRegistration, listPasskeys, registrationOptions, removePasskey } 
  * La app Swift nunca recibe credenciales de MongoDB: solo habla con estas rutas
  * por HTTPS y con un token de sesión propio.
  */
-export function createApp({ db, config, appleVerifier }) {
+export function createApp({ db, config, appleVerifier, googleKeys }) {
   const app = express();
   app.disable("x-powered-by");
   if (config.trustProxy) app.set("trust proxy", 1);
@@ -53,7 +54,7 @@ export function createApp({ db, config, appleVerifier }) {
 
   app.get("/.well-known/apple-app-site-association", (_req, res) => {
     res.type("application/json").json({
-      webcredentials: { apps: [config.appleAppID ?? "962D5MN44Q.com.sarah.lumi"] },
+      webcredentials: { apps: [config.appleAppID ?? "962D5MN44Q.com.sarah.example-app"] },
     });
   });
 
@@ -96,6 +97,15 @@ export function createApp({ db, config, appleVerifier }) {
     res.status(204).end();
   }));
 
+  app.post("/api/auth/google", wrap(async (req, res) => {
+    const verdict = authLimiter(`${req.ip ?? "unknown"}:google`);
+    if (!verdict.allowed) {
+      res.setHeader("Retry-After", String(verdict.retryAfterSeconds));
+      return res.status(429).json({ error: "Demasiados intentos. Inténtalo más tarde." });
+    }
+    res.json(await signInWithGoogle(db, req.body?.identityToken, config, googleKeys));
+  }));
+
   app.post("/api/auth/apple", wrap(async (req, res) => {
     const verdict = authLimiter(`${req.ip ?? "unknown"}:apple`);
     if (!verdict.allowed) {
@@ -106,7 +116,7 @@ export function createApp({ db, config, appleVerifier }) {
     const result = await signInWithApple(db, { identityToken, nonce, name, deviceId }, {
       ttlDays: config.sessionTtlDays,
       allowRegistration: config.allowRegistration,
-      bundleId: config.appleBundleId ?? "com.sarah.lumi",
+      bundleId: config.appleBundleId ?? "com.sarah.example-app",
       verifier: appleVerifier,
     });
     res.json(result);

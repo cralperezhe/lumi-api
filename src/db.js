@@ -26,6 +26,10 @@ export async function ensureIndexes(db) {
       { appleSub: 1 },
       { unique: true, partialFilterExpression: { appleSub: { $type: "string" } } }
     ),
+    db.collection("users").createIndex(
+      { googleSub: 1 },
+      { unique: true, partialFilterExpression: { googleSub: { $type: "string" } } }
+    ),
     db.collection("sessions").createIndex({ tokenHash: 1 }, { unique: true }),
     db.collection("sessions").createIndex({ userId: 1 }),
     // Expiración automática de sesiones.

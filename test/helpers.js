@@ -6,7 +6,7 @@ import { ensureIndexes } from "../src/db.js";
 export const TEST_MONGODB_URI =
   process.env.MONGODB_URI_TEST ?? "mongodb://127.0.0.1:27018";
 
-export async function startTestServer({ overrides = {}, dbName, appleVerifier } = {}) {
+export async function startTestServer({ overrides = {}, dbName, appleVerifier, googleKeys } = {}) {
   const client = new MongoClient(TEST_MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
   await client.connect();
   const name = dbName ?? `lumi_test_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -20,7 +20,7 @@ export async function startTestServer({ overrides = {}, dbName, appleVerifier } 
     ...overrides,
   };
 
-  const app = createApp({ db, config, appleVerifier });
+  const app = createApp({ db, config, appleVerifier, googleKeys });
   const server = await new Promise((resolve) => {
     const s = app.listen(0, "127.0.0.1", () => resolve(s));
   });

@@ -10,7 +10,9 @@ const config = {
   mongodbDb: env.MONGODB_DB ?? "lumi",
   sessionTtlDays: Number.parseInt(env.SESSION_TTL_DAYS ?? "30", 10),
   allowRegistration: (env.ALLOW_REGISTRATION ?? "true") !== "false",
-  appleBundleId: env.APPLE_BUNDLE_ID ?? "com.sarah.lumi",
+  googleClientId: env.GOOGLE_WEB_CLIENT_ID,
+  appleAppID: env.APPLE_APP_ID,
+  appleBundleId: env.APPLE_BUNDLE_ID ?? "com.sarah.example-app",
   trustProxy: env.TRUST_PROXY === "1",
 };
 

@@ -79,3 +79,34 @@ test("sincroniza, aísla cuentas, reintenta y protege versiones", async (t) => {
   assert.deepEqual(page.changes[0].data, data);
   assert.equal(page.changes[0].version, 2);
 });
+
+test("reintentos concurrentes comparten un recibo sin duplicar la versión", async (t) => {
+  const server = await startTestServer();
+  t.after(() => server.close());
+  const { token } = await registerUser(server.base);
+  for (const baseVersion of [0, 1]) {
+    const change = {
+      opId: randomUUID(),
+      entity: "LumiFinance",
+      recordId: FINANCE_ID,
+      baseVersion,
+      op: "upsert",
+      data,
+    };
+    const responses = await Promise.all(
+      Array.from({ length: 6 }, () =>
+        api(server.base, "/api/sync/push", {
+          method: "POST",
+          token,
+          body: { changes: [change] },
+        }),
+      ),
+    );
+    for (const response of responses) {
+      assert.equal(response.status, 200);
+      assert.equal(response.body.results[0].status, "accepted");
+      assert.equal(response.body.results[0].version, baseVersion + 1);
+      assert.deepEqual(response.body.results, responses[0].body.results);
+    }
+  }
+});

@@ -68,7 +68,7 @@ async function applyChange(db, userId, change, now) {
   if (previous) return previous.result;
 
   const filter = { userId, entity, recordId };
-  let doc = await db.collection("records").findOne(filter);
+  let doc;
 
   // Un registro nuevo se crea aunque el cliente no conozca versión previa.
   const isCreate = op === "upsert" && (!hasBase || baseVersion === 0);
@@ -81,6 +81,7 @@ async function applyChange(db, userId, change, now) {
         userId,
         entity,
         recordId,
+        lastOpId: opId,
         version: 1,
         deleted: false,
         data,
@@ -93,7 +94,9 @@ async function applyChange(db, userId, change, now) {
       if (error?.code === 11000) {
         // Otro dispositivo lo creó antes: conflicto, no se pisa.
         doc = await db.collection("records").findOne(filter);
-        result = conflict(opId, doc, "El registro ya existía en el servidor.");
+        result = doc?.lastOpId === opId
+          ? { opId, status: "accepted", version: doc.version, seq: doc.seq }
+          : conflict(opId, doc, "El registro ya existía en el servidor.");
       } else {
         throw error;
       }
@@ -115,7 +118,7 @@ async function applyChange(db, userId, change, now) {
 
       const updated = await db.collection("records").findOneAndUpdate(
         { ...filter, version: baseVersion, deleted: false },
-        { $set: update, $inc: { version: 1 } },
+        { $set: { ...update, lastOpId: opId }, $inc: { version: 1 } },
         { returnDocument: "after", includeResultMetadata: false }
       );
 
@@ -123,7 +126,7 @@ async function applyChange(db, userId, change, now) {
         result = { opId, status: "accepted", version: updated.version, seq: updated.seq };
       } else {
         const current = await db.collection("records").findOne(filter);
-        if (current?.deleted && op === "delete") {
+        if (current?.lastOpId === opId || (current?.deleted && op === "delete")) {
           result = { opId, status: "accepted", version: current.version, seq: current.seq };
         } else if (!current) {
           result = { opId, status: "conflict", reason: "El registro ya no existe en el servidor." };
@@ -134,16 +137,13 @@ async function applyChange(db, userId, change, now) {
     }
   }
 
-  await db.collection("syncOps").insertOne({
-    userId,
-    opId,
-    entity,
-    recordId,
-    result,
-    createdAt: new Date(now),
-  });
-
-  return result;
+  // Dos reintentos pueden llegar antes de que exista el recibo del primero.
+  const receipt = await db.collection("syncOps").findOneAndUpdate(
+    { userId, opId },
+    { $setOnInsert: { entity, recordId, result, createdAt: new Date(now) } },
+    { upsert: true, returnDocument: "after", includeResultMetadata: false }
+  );
+  return receipt.result;
 }
 
 export async function pushChanges(db, userId, changes, { now = Date.now() } = {}) {
