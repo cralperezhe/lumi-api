@@ -211,7 +211,9 @@ export function createApp({ db, config, appleVerifier }) {
     if (!Number.isInteger(cursor) || cursor < 0) {
       return res.status(400).json({ error: "Cursor inválido." });
     }
-    const result = await pullChanges(db, req.auth.userId, { cursor, limit });
+    const finance = req.query.entity === "LumiFinance";
+    const result = await pullChanges(db, req.auth.userId, { cursor, limit, finance });
+    if (finance) result.entity = "LumiFinance";
     res.json(result);
   }));
 

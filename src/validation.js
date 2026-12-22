@@ -1,3 +1,4 @@
+import { validFinance } from "./finance.js";
 /**
  * Validación estricta del contenido que llega a la API.
  *
@@ -32,6 +33,7 @@ export function validateName(name) {
 }
 
 export const ENTITIES = {
+  LumiFinance: {},
   Habit: {
     name: T.string(200),
     icon: T.string(80),
@@ -158,9 +160,11 @@ export function validateRecordData(entity, data) {
   } catch {
     return "Los datos no son serializables.";
   }
-  if (Buffer.byteLength(serialized, "utf8") > MAX_PAYLOAD_BYTES) {
+  if (Buffer.byteLength(serialized, "utf8") > (entity === "LumiFinance" ? 900 * 1024 : MAX_PAYLOAD_BYTES)) {
     return "El registro supera el tamaño máximo permitido.";
   }
+
+  if (entity === "LumiFinance") return validFinance(data) ? null : "Plan o tarjetas inválidos.";
 
   for (const key of Object.keys(data)) {
     if (!Object.hasOwn(spec, key)) return `Campo no permitido: ${key}.`;

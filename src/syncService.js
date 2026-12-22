@@ -1,3 +1,4 @@
+import { FINANCE_ID } from "./finance.js";
 import { nextSequence } from "./db.js";
 import {
   MAX_RECORDS_PER_PUSH,
@@ -45,6 +46,10 @@ async function applyChange(db, userId, change, now) {
   if (!isKnownEntity(entity)) return { opId, status: "rejected", reason: "Entidad no permitida." };
   if (!isUUID(recordId)) return { opId, status: "rejected", reason: "recordId inválido." };
   if (!OPS.has(op)) return { opId, status: "rejected", reason: "Operación no permitida." };
+
+  if (entity === "LumiFinance" && (recordId !== FINANCE_ID || op !== "upsert")) {
+    return { opId, status: "rejected", reason: "Usa el registro financiero único de la cuenta." };
+  }
 
   const hasBase = Number.isInteger(baseVersion) && baseVersion >= 0;
   if (baseVersion !== null && baseVersion !== undefined && !hasBase) {
@@ -163,13 +168,13 @@ export async function pushChanges(db, userId, changes, { now = Date.now() } = {}
  * Cambios remotos posteriores al cursor, en orden de secuencia.
  * Incluye eliminaciones (tombstones) para que el otro dispositivo las aplique.
  */
-export async function pullChanges(db, userId, { cursor = 0, limit = 200 } = {}) {
+export async function pullChanges(db, userId, { cursor = 0, limit = 200, finance = false } = {}) {
   const safeCursor = Number.isInteger(cursor) && cursor >= 0 ? cursor : 0;
   const safeLimit = Math.min(Math.max(Number(limit) || 200, 1), 500);
 
   const docs = await db
     .collection("records")
-    .find({ userId, seq: { $gt: safeCursor } })
+    .find({ userId, ...(finance ? { entity: "LumiFinance" } : {}), seq: { $gt: safeCursor } })
     .sort({ seq: 1 })
     .limit(safeLimit)
     .toArray();

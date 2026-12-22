@@ -131,3 +131,28 @@ Associated Domains y firmarse con un equipo que tenga esa capability habilitada.
 Cada registro tiene `version` (concurrencia optimista por registro) y `seq`
 (cursor global por usuaria). Los conflictos se devuelven por registro y nunca se
 sobrescriben en silencio.
+
+### Plan quincenal y tarjetas de Lumi
+
+Despliega la API antes de actualizar el cliente. En el archivo de entorno de
+`my-app`, configura `EXPO_PUBLIC_API_URL` con el origen HTTPS de esta API sin
+`/api`. No se necesitan índices adicionales ni credenciales de MongoDB en iOS.
+
+`GET /api/sync/pull?entity=LumiFinance` devuelve solo la copia financiera
+de la cuenta autenticada. `POST /api/sync/push` recibe un `upsert` de esa
+entidad con el identificador fijo de `src/finance.js`. Cada cuenta tiene su
+propia versión. Importes en centavos, fechas de movimientos en milisegundos,
+límite de 900 KiB para la copia completa. El plan contiene cinco secciones
+en el orden definido en la app. Las tarjetas son BBVA y Nu. Los registros
+anteriores de Budget, CreditAccount y FinanceTransaction se conservan por
+separado. El borrado de cuenta elimina también LumiFinance.
+
+Al abrir la sesión se recuperan los datos o se sube el plan local existente.
+En caso de conflicto, exporta los datos en Ajustes antes de elegir qué copia
+conservar en Sincronizar ahora. El cliente guarda los cambios pendientes en
+el dispositivo. Abrir o desbloquear una sesión requiere validar el token.
+
+Para la prueba entre repositorios instala dependencias en ambos proyectos,
+ubícalos como carpetas hermanas `lumi-api` y `my-app`, y ejecuta
+`node test/finance-contract.js` desde `lumi-api` con la misma base de pruebas
+que usa `npm test`. La prueba crea y elimina su propia base temporal.
